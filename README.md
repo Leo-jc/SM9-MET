@@ -1,363 +1,215 @@
-# projects
+# SM9多密文等值测试系统
 
-这是一个基于 [Next.js 16](https://nextjs.org) + [shadcn/ui](https://ui.shadcn.com) 的全栈应用项目，由扣子编程 CLI 创建。
+基于SM9国密算法的安全测试平台，支持多密文等值验证功能。
+
+## 项目概览
+
+本系统用于测试SM9标识加密算法在多密文等值验证场景下的应用。前端采用Next.js构建，后端基于Spring Boot实现SM9算法核心逻辑。
+
+## 技术栈
+
+### 前端
+- **框架**: Next.js 16 (App Router)
+- **核心**: React 19
+- **语言**: TypeScript 5
+- **UI组件**: shadcn/ui (基于 Radix UI)
+- **样式**: Tailwind CSS 4
+
+### 后端
+- **框架**: Spring Boot 3.2
+- **语言**: Java 17
+- **密码学库**: JPBC (Java Pairing-Based Cryptography)
+- **端口**: 5001
 
 ## 快速开始
 
-### 启动开发服务器
+### 前端
 
 ```bash
-coze dev
+# 安装依赖
+pnpm install
+
+# 启动开发服务器
+pnpm dev
+
+# 构建生产版本
+pnpm build
+
+# 启动生产服务器
+pnpm start
 ```
 
-启动后，在浏览器中打开 [http://localhost:5000](http://localhost:5000) 查看应用。
+前端访问地址: http://localhost:5000
 
-开发服务器支持热更新，修改代码后页面会自动刷新。
-
-### 构建生产版本
+### 后端
 
 ```bash
-coze build
+cd sm9-backend
+
+# 构建项目
+mvn clean package -DskipTests
+
+# 启动后端服务
+java -jar target/sm9-ibe-backend-1.0.0.jar
+
+# 或使用启动脚本
+./start.sh      # Linux/macOS
+start.bat       # Windows
 ```
 
-### 启动生产服务器
+后端访问地址: http://localhost:5001
+
+### 一键启动
 
 ```bash
-coze start
+# Windows
+start-all.bat
+
+# PowerShell
+./start_all.ps1
 ```
 
 ## 项目结构
 
 ```
-src/
-├── app/                      # Next.js App Router 目录
-│   ├── layout.tsx           # 根布局组件
-│   ├── page.tsx             # 首页
-│   ├── globals.css          # 全局样式（包含 shadcn 主题变量）
-│   └── [route]/             # 其他路由页面
-├── components/              # React 组件目录
-│   └── ui/                  # shadcn/ui 基础组件（优先使用）
-│       ├── button.tsx
-│       ├── card.tsx
-│       └── ...
-├── lib/                     # 工具函数库
-│   └── utils.ts            # cn() 等工具函数
-└── hooks/                   # 自定义 React Hooks（可选）
-
-server/
-├── index.ts                 # 自定义服务器入口
-├── tsconfig.json           # Server TypeScript 配置
-└── dist/                    # 编译输出目录（自动生成）
+├── src/                          # Next.js 前端源码
+│   ├── app/                      # 页面和 API 路由
+│   │   ├── api/                 # API 路由（代理到后端）
+│   │   │   ├── keygen/generate/  # 私钥生成 API
+│   │   │   ├── encrypt/          # 加密 API
+│   │   │   ├── decrypt/          # 解密 API
+│   │   │   ├── auth/token/       # 测试授权 API
+│   │   │   └── test/equality/    # 等值测试 API
+│   │   ├── page.tsx             # 首页
+│   │   ├── key-generate/        # 私钥生成页面
+│   │   ├── encrypt/             # 加密页面
+│   │   ├── decrypt/             # 解密页面
+│   │   ├── auth/                # 测试授权页面
+│   │   └── test-equality/       # 多密文等值测试页面
+│   ├── components/              # React 组件
+│   │   ├── layout/              # 布局组件
+│   │   ├── common/              # 通用业务组件
+│   │   └── ui/                  # shadcn/ui 基础组件
+│   └── lib/                     # 工具函数
+│
+├── sm9-backend/                  # Java Spring Boot 后端
+│   ├── src/main/java/com/sm9/ibe/
+│   │   ├── controller/          # REST API 控制器
+│   │   ├── service/             # SM9 算法核心服务
+│   │   └── Sm9IbeApplication.java
+│   ├── src/main/resources/
+│   │   ├── application.yml      # 应用配置
+│   │   └── f.properties         # JPBC 配对参数
+│   └── pom.xml                  # Maven 依赖配置
+│
+└── assets/                       # 资源文件
+    └── Solution.java            # 原始 Java SM9 实现参考
 ```
 
-## 核心开发规范
+## 功能模块
 
-### 1. 组件开发
+| 模块 | 路径 | 说明 |
+|------|------|------|
+| 首页 | `/` | 系统介绍和功能入口 |
+| 私钥生成 | `/key-generate` | 输入用户ID生成SM9公私钥对 |
+| 加密 | `/encrypt` | 输入消息和用户ID生成指定数量密文 |
+| 解密 | `/decrypt` | 使用私钥解密密文 |
+| 测试授权 | `/auth` | 获取等值测试Token |
+| 多密文等值测试 | `/test-equality` | 验证多个密文对应的明文是否相等 |
 
-**优先使用 shadcn/ui 基础组件**
+## API 接口
 
-本项目已预装完整的 shadcn/ui 组件库，位于 `src/components/ui/` 目录。开发时应优先使用这些组件作为基础：
+### 后端 API (端口 5001)
+
+| 接口 | 方法 | 路径 | 说明 |
+|------|------|------|------|
+| 初始化 | POST | `/api/sm9/setup` | 初始化 SM9 系统参数 |
+| 密钥生成 | POST | `/api/sm9/keygen` | 生成用户私钥 |
+| 加密 | POST | `/api/sm9/encrypt` | 加密消息 |
+| 解密 | POST | `/api/sm9/decrypt` | 解密密文 |
+| 等值测试 | POST | `/api/sm9/test` | 测试多个密文是否等值 |
+| 状态检查 | GET | `/api/sm9/status` | 服务状态 |
+
+### 前端 API 路由 (端口 5000)
+
+前端 API 路由代理到后端服务，响应格式统一为：
+
+```typescript
+{
+  success: boolean,
+  message: string,
+  data?: any,
+  executionTime?: string
+}
+```
+
+## 环境变量
+
+| 变量 | 说明 | 默认值 |
+|------|------|--------|
+| SM9_SERVICE_URL | 后端服务地址 | http://localhost:5001 |
+
+## 重要提示
+
+1. **配对参数文件**：`sm9-backend/src/main/resources/f.properties` 是JPBC必需的配对参数文件
+2. **端口要求**：
+   - 前端：5000
+   - 后端：5001
+3. **消息格式**：支持字母和整数输入
+4. **等值测试**：需要先使用相同消息加密生成多个密文，再进行等值验证
+5. **JDK版本**：后端需要 Java 17+
+6. **包管理器**：前端必须使用 pnpm
+
+## 技术说明
+
+### SM9算法
+
+SM9是中国国家密码管理局发布的标识加密算法标准，基于双线性对（Pairing）实现。本系统使用JPBC库实现SM9算法核心功能，包括：
+
+- 系统参数初始化
+- 用户密钥生成
+- 加密/解密操作
+- 多密文等值验证
+
+### 多密文等值测试
+
+多密文等值测试是一种零知识证明技术，允许验证者检查多个密文是否对应于相同的明文，而无需暴露明文内容。这在隐私保护和数据验证场景中有重要应用。
+
+## 开发规范
+
+### 组件开发
+
+优先使用 shadcn/ui 基础组件：
 
 ```tsx
-// ✅ 推荐：使用 shadcn 基础组件
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-
-export default function MyComponent() {
-  return (
-    <Card>
-      <CardHeader>标题</CardHeader>
-      <CardContent>
-        <Input placeholder="输入内容" />
-        <Button>提交</Button>
-      </CardContent>
-    </Card>
-  );
-}
 ```
 
-**可用的 shadcn 组件清单**
+### 样式开发
 
-- 表单：`button`, `input`, `textarea`, `select`, `checkbox`, `radio-group`, `switch`, `slider`
-- 布局：`card`, `separator`, `tabs`, `accordion`, `collapsible`, `scroll-area`
-- 反馈：`alert`, `alert-dialog`, `dialog`, `toast`, `sonner`, `progress`
-- 导航：`dropdown-menu`, `menubar`, `navigation-menu`, `context-menu`
-- 数据展示：`table`, `avatar`, `badge`, `hover-card`, `tooltip`, `popover`
-- 其他：`calendar`, `command`, `carousel`, `resizable`, `sidebar`
+使用 Tailwind CSS v4 和 shadcn 主题变量：
 
-详见 `src/components/ui/` 目录下的具体组件实现。
+```tsx
+<div className="bg-background text-foreground">
+  <Button className="bg-primary">主要按钮</Button>
+</div>
+```
 
-### 2. 路由开发
-
-Next.js 使用文件系统路由，在 `src/app/` 目录下创建文件夹即可添加路由：
+### 依赖管理
 
 ```bash
-# 创建新路由 /about
-src/app/about/page.tsx
-
-# 创建动态路由 /posts/[id]
-src/app/posts/[id]/page.tsx
-
-# 创建路由组（不影响 URL）
-src/app/(marketing)/about/page.tsx
-
-# 创建 API 路由
-src/app/api/users/route.ts
-```
-
-**页面组件示例**
-
-```tsx
-// src/app/about/page.tsx
-import { Button } from '@/components/ui/button';
-
-export const metadata = {
-  title: '关于我们',
-  description: '关于页面描述',
-};
-
-export default function AboutPage() {
-  return (
-    <div>
-      <h1>关于我们</h1>
-      <Button>了解更多</Button>
-    </div>
-  );
-}
-```
-
-**动态路由示例**
-
-```tsx
-// src/app/posts/[id]/page.tsx
-export default async function PostPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-
-  return <div>文章 ID: {id}</div>;
-}
-```
-
-**API 路由示例**
-
-```tsx
-// src/app/api/users/route.ts
-import { NextResponse } from 'next/server';
-
-export async function GET() {
-  return NextResponse.json({ users: [] });
-}
-
-export async function POST(request: Request) {
-  const body = await request.json();
-  return NextResponse.json({ success: true });
-}
-```
-
-### 3. 依赖管理
-
-**必须使用 pnpm 管理依赖**
-
-```bash
-# ✅ 安装依赖
+# 安装依赖
 pnpm install
 
-# ✅ 添加新依赖
+# 添加新依赖
 pnpm add package-name
-
-# ✅ 添加开发依赖
-pnpm add -D package-name
-
-# ❌ 禁止使用 npm 或 yarn
-# npm install  # 错误！
-# yarn add     # 错误！
 ```
-
-项目已配置 `preinstall` 脚本，使用其他包管理器会报错。
-
-### 4. 样式开发
-
-**使用 Tailwind CSS v4**
-
-本项目使用 Tailwind CSS v4 进行样式开发，并已配置 shadcn 主题变量。
-
-```tsx
-// 使用 Tailwind 类名
-<div className="flex items-center gap-4 p-4 rounded-lg bg-background">
-  <Button className="bg-primary text-primary-foreground">
-    主要按钮
-  </Button>
-</div>
-
-// 使用 cn() 工具函数合并类名
-import { cn } from '@/lib/utils';
-
-<div className={cn(
-  "base-class",
-  condition && "conditional-class",
-  className
-)}>
-  内容
-</div>
-```
-
-**主题变量**
-
-主题变量定义在 `src/app/globals.css` 中，支持亮色/暗色模式：
-
-- `--background`, `--foreground`
-- `--primary`, `--primary-foreground`
-- `--secondary`, `--secondary-foreground`
-- `--muted`, `--muted-foreground`
-- `--accent`, `--accent-foreground`
-- `--destructive`, `--destructive-foreground`
-- `--border`, `--input`, `--ring`
-
-### 5. 表单开发
-
-推荐使用 `react-hook-form` + `zod` 进行表单开发：
-
-```tsx
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-
-const formSchema = z.object({
-  username: z.string().min(2, '用户名至少 2 个字符'),
-  email: z.string().email('请输入有效的邮箱'),
-});
-
-export default function MyForm() {
-  const form = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: { username: '', email: '' },
-  });
-
-  const onSubmit = (data: z.infer<typeof formSchema>) => {
-    console.log(data);
-  };
-
-  return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
-      <Input {...form.register('username')} />
-      <Input {...form.register('email')} />
-      <Button type="submit">提交</Button>
-    </form>
-  );
-}
-```
-
-### 6. 数据获取
-
-**服务端组件（推荐）**
-
-```tsx
-// src/app/posts/page.tsx
-async function getPosts() {
-  const res = await fetch('https://api.example.com/posts', {
-    cache: 'no-store', // 或 'force-cache'
-  });
-  return res.json();
-}
-
-export default async function PostsPage() {
-  const posts = await getPosts();
-
-  return (
-    <div>
-      {posts.map(post => (
-        <div key={post.id}>{post.title}</div>
-      ))}
-    </div>
-  );
-}
-```
-
-**客户端组件**
-
-```tsx
-'use client';
-
-import { useEffect, useState } from 'react';
-
-export default function ClientComponent() {
-  const [data, setData] = useState(null);
-
-  useEffect(() => {
-    fetch('/api/data')
-      .then(res => res.json())
-      .then(setData);
-  }, []);
-
-  return <div>{JSON.stringify(data)}</div>;
-}
-```
-
-## 常见开发场景
-
-### 添加新页面
-
-1. 在 `src/app/` 下创建文件夹和 `page.tsx`
-2. 使用 shadcn 组件构建 UI
-3. 根据需要添加 `layout.tsx` 和 `loading.tsx`
-
-### 创建业务组件
-
-1. 在 `src/components/` 下创建组件文件（非 UI 组件）
-2. 优先组合使用 `src/components/ui/` 中的基础组件
-3. 使用 TypeScript 定义 Props 类型
-
-### 添加全局状态
-
-推荐使用 React Context 或 Zustand：
-
-```tsx
-// src/lib/store.ts
-import { create } from 'zustand';
-
-interface Store {
-  count: number;
-  increment: () => void;
-}
-
-export const useStore = create<Store>((set) => ({
-  count: 0,
-  increment: () => set((state) => ({ count: state.count + 1 })),
-}));
-```
-
-### 集成数据库
-
-推荐使用 Prisma 或 Drizzle ORM，在 `src/lib/db.ts` 中配置。
-
-## 技术栈
-
-- **框架**: Next.js 16.1.1 (App Router)
-- **UI 组件**: shadcn/ui (基于 Radix UI)
-- **样式**: Tailwind CSS v4
-- **表单**: React Hook Form + Zod
-- **图标**: Lucide React
-- **字体**: Geist Sans & Geist Mono
-- **包管理器**: pnpm 9+
-- **TypeScript**: 5.x
 
 ## 参考文档
 
 - [Next.js 官方文档](https://nextjs.org/docs)
 - [shadcn/ui 组件文档](https://ui.shadcn.com)
-- [Tailwind CSS 文档](https://tailwindcss.com/docs)
-- [React Hook Form](https://react-hook-form.com)
-
-## 重要提示
-
-1. **必须使用 pnpm** 作为包管理器
-2. **优先使用 shadcn/ui 组件** 而不是从零开发基础组件
-3. **遵循 Next.js App Router 规范**，正确区分服务端/客户端组件
-4. **使用 TypeScript** 进行类型安全开发
-5. **使用 `@/` 路径别名** 导入模块（已配置）
+- [JPBC Library](https://gasparini.github.io/jpbc/)
+- [SM9 国密标准](http://www.gmbz.org.cn/home/online-detail/822.html)
